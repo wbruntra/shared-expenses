@@ -4,14 +4,12 @@ import { getConnection } from '../lib/json-drop-store.js'
 export function ConnectScreen({ onConnect, onCancel, error }) {
   const existing = getConnection()
   const [baseUrl, setBaseUrl] = useState(existing?.baseUrl || '')
-  const [projectId, setProjectId] = useState(existing?.projectId || '')
   const [token, setToken] = useState(existing?.token || '')
 
   function handleSubmit(e) {
     e.preventDefault()
     onConnect({
       baseUrl: baseUrl.trim(),
-      projectId: projectId.trim(),
       token: token.trim(),
     })
   }
@@ -20,9 +18,8 @@ export function ConnectScreen({ onConnect, onCancel, error }) {
     <section class="panel connect-screen">
       <h2>Connect to json-drop</h2>
       <p class="hint">
-        Enter your json-drop server details to sync shared expense files across
-        devices. The project ID lets anyone read public files; the token is
-        needed to create or edit files.
+        Connect with a personal json-drop token to see the workspaces you can
+        access. This interim flow will be replaced by GitHub sign-in.
       </p>
       <form class="form" onSubmit={handleSubmit}>
         <label class="field">
@@ -36,22 +33,13 @@ export function ConnectScreen({ onConnect, onCancel, error }) {
           />
         </label>
         <label class="field">
-          <span>Project ID</span>
-          <input
-            type="text"
-            placeholder="6nYhRKKDwkbk..."
-            value={projectId}
-            onInput={(e) => setProjectId(e.currentTarget.value)}
-            required
-          />
-        </label>
-        <label class="field">
-          <span>API token (optional, needed to edit)</span>
+          <span>Personal API token</span>
           <input
             type="password"
             placeholder="jd_…"
             value={token}
             onInput={(e) => setToken(e.currentTarget.value)}
+            required
           />
         </label>
         {error && <div class="error">{error}</div>}

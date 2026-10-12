@@ -1,90 +1,117 @@
-import fs from 'fs'
 import { JsonDrop, JsonDropError } from '@wbruntra/json-drop'
-import { JSON_DROP_BASE_URL, JSON_DROP_PROJECT_ID } from '../config.js'
+import { JSON_DROP_BASE_URL } from '../config.js'
 import { JSON_DROP_API_TOKEN } from '../secrets.js'
 
 const db = new JsonDrop({
   baseUrl: JSON_DROP_BASE_URL,
   token: JSON_DROP_API_TOKEN,
-  project: JSON_DROP_PROJECT_ID,
 })
 
-async function main() {
-  console.log('--- db.me() (returns null in guest mode, user when authed) ---')
-  const me = await db.me()
-  console.log(me)
-
-  console.log('\n--- db.doc("sdk-test/concurrency").set() v1 ---')
-  const created = await db.doc('sdk-test/concurrency').set({ count: 1 })
-  console.log({ id: created.id, path: created.path, version: created.version })
-  if (typeof created.version !== 'number') {
-    console.error('!!! expected numeric version field')
-    process.exit(1)
-  }
-  if (!created.ref || typeof created.ref.get !== 'function') {
-    console.error('!!! expected bound ref on result')
-    process.exit(1)
-  }
-
-  console.log('\n--- bound ref.get() on the created doc ---')
-  const viaRef = await created.ref.get()
-  console.log({ path: viaRef.path, version: viaRef.version, content: viaRef.content })
-
-  console.log('\n--- stale-write rejection: set with old ifMatch should conflict ---')
-  try {
-    await db.doc('sdk-test/concurrency').set({ count: 2 }, { ifMatch: created.version - 1 })
-    console.error('!!! expected conflict, none thrown')
-    process.exit(1)
-  } catch (e) {
-    if (e instanceof JsonDropError && e.code === 'conflict') {
-      console.log(`conflict as expected (status ${e.status}, code ${e.code})`)
-    } else {
-      throw e
-    }
-  }
-
-  console.log('\n--- correct-write: set with current ifMatch should succeed & bump version ---')
-  const updated = await db.doc('sdk-test/concurrency').set(
-    { count: 2 },
-    { ifMatch: created.version }
-  )
-  console.log({ version: updated.version })
-  if (updated.version !== created.version + 1) {
-    console.error(`!!! expected version ${created.version + 1}, got ${updated.version}`)
-    process.exit(1)
-  }
-
-  console.log('\n--- list under prefix "sdk-test/" ---')
-  const list = await db.collection('sdk-test').list({ prefix: 'sdk-test/' })
-  console.log({ prefix: list.prefix, order: list.order, count: list.docs.length })
-  if (list.order !== 'path_asc') {
-    console.error(`!!! expected order 'path_asc', got '${list.order}'`)
-    process.exit(1)
-  }
-  if (list.prefix !== 'sdk-test/') {
-    console.error(`!!! expected echoed prefix 'sdk-test/', got '${list.prefix}'`)
-    process.exit(1)
-  }
-
-  console.log('\n--- error code on missing doc ---')
-  try {
-    await db.doc('sdk-test/does-not-exist').get()
-  } catch (e) {
-    if (e instanceof JsonDropError && e.code === 'not_found') {
-      console.log(`not_found as expected (status ${e.status})`)
-    } else {
-      throw e
-    }
-  }
-
-  console.log('\n--- cleanup: delete with current ifMatch ---')
-  await db.doc('sdk-test/concurrency').delete({ ifMatch: updated.version })
-  console.log('deleted')
-
-  console.log('\nAll SDK checks passed.')
+const ledger = {
+  name: 'SDK Test Expenses',
+  people: [
+    { id: 'alice', name: 'Alice' },
+    { id: 'bob', name: 'Bob' },
+  ],
+  expenses: [
+    {
+      id: 'lodging',
+      description: 'Lodging',
+      amount: 120,
+      paidBy: 'alice',
+      date: '2026-07-15',
+      split: { alice: 60, bob: 60 },
+    },
+    {
+      id: 'groceries',
+      description: 'Groceries',
+      amount: 30,
+      paidBy: 'bob',
+      date: '2026-07-15',
+      split: { alice: 15, bob: 15 },
+    },
+  ],
+  payments: [],
 }
 
-main().catch((e) => {
-  console.error('Unhandled error:', e)
+async function main() {
+  console.log('--- authenticated principal ---')
+  const me = await db.me()
+  console.log({ authenticated: Boolean(me), principalId: me?.id })
+
+  console.log('\n--- create disposable workspace ---')
+  const workspace = await db.workspaces.create({ name: '__sdk_expense_test__' })
+  const ws = db.workspace(workspace.id)
+
+  try {
+    const details = await ws.get()
+    if (details.role !== 'owner') {
+      throw new Error(`Expected workspace owner role, got ${details.role}`)
+    }
+
+    console.log('\n--- add expense ledger with two expenses ---')
+    const created = await ws.collection('shared-expenses').add(ledger)
+    console.log({ documentId: created.id, version: created.version, expenseCount: ledger.expenses.length })
+
+    console.log('\n--- list workspace ledgers ---')
+    const list = await ws.collection('shared-expenses').list()
+    if (list.docs.length !== 1 || list.docs[0].id !== created.id) {
+      throw new Error('Expected the created expense ledger in the workspace collection')
+    }
+    console.log({ count: list.docs.length, order: list.order })
+
+    console.log('\n--- read ledger and verify expense data ---')
+    const ref = ws.doc(created.id)
+    const current = await ref.get()
+    const currentContent = current.content
+    if (!Array.isArray(currentContent?.expenses) || currentContent.expenses.length !== 2) {
+      throw new Error('Expected two expenses after reading the ledger')
+    }
+    console.log({ version: current.version, expenseCount: currentContent.expenses.length })
+
+    console.log('\n--- reject stale ledger update ---')
+    try {
+      await ref.set(ledger, { ifMatch: current.version + 1 })
+      throw new Error('Expected a stale update to conflict')
+    } catch (error) {
+      if (!(error instanceof JsonDropError) || error.code !== 'conflict') throw error
+      console.log({ conflict: true, status: error.status })
+    }
+
+    console.log('\n--- add a third expense with the current version ---')
+    const updated = await ref.set(
+      {
+        ...currentContent,
+        expenses: [
+          ...currentContent.expenses,
+          {
+            id: 'museum',
+            description: 'Museum tickets',
+            amount: 40,
+            paidBy: 'alice',
+            date: '2026-07-16',
+            split: { alice: 20, bob: 20 },
+          },
+        ],
+      },
+      { ifMatch: current.version },
+    )
+    const verified = await ref.get()
+    const updatedContent = verified.content
+    if (!Array.isArray(updatedContent?.expenses) || updatedContent.expenses.length !== 3) {
+      throw new Error('Expected three expenses after the versioned update')
+    }
+    console.log({ version: updated.version, verifiedVersion: verified.version, expenseCount: updatedContent.expenses.length })
+  } finally {
+    console.log('\n--- cleanup disposable workspace ---')
+    await ws.delete()
+    console.log('deleted')
+  }
+
+  console.log('\nAll workspace expense checks passed.')
+}
+
+main().catch((error) => {
+  console.error('Unhandled error:', error)
   process.exit(1)
 })

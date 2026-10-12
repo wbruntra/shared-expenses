@@ -1,26 +1,159 @@
 :root {
-  --text: #374151;
-  --text-h: #111827;
-  --text-muted: #6b7280;
-  --bg: #f9fafb;
-  --surface: #ffffff;
-  --border: #e5e7eb;
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-bg: #eff6ff;
-  --danger: #dc2626;
-  --danger-bg: #fef2f2;
-  --success: #059669;
-  --danger-text: #991b1b;
-  --radius: 8px;
-  --shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  /* Color Scheme declaration */
+  color-scheme: light dark;
 
-  --sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* Font Families */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Outfit', system-ui, sans-serif;
 
-  font: 16px/150% var(--sans);
-  color: var(--text);
-  background: var(--bg);
-  -webkit-font-smoothing: antialiased;
+  /* Light Theme Color Values (OKLCH) */
+  --light-bg: oklch(98.5% 0.005 240);
+  --light-surface: oklch(100% 0 0);
+  --light-surface-subtle: oklch(96.5% 0.008 245);
+  --light-border: oklch(92% 0.008 245);
+  
+  --light-text: oklch(35% 0.015 240);
+  --light-text-h: oklch(18% 0.015 240);
+  --light-text-muted: oklch(55% 0.015 240);
+
+  --light-accent: oklch(55% 0.20 250);       /* Premium Indigo */
+  --light-accent-hover: oklch(48% 0.22 250);
+  --light-accent-bg: oklch(95.5% 0.025 250);     /* Soft Indigo Tint */
+  
+  --light-success: oklch(62% 0.16 150);      /* Emerald */
+  --light-success-bg: oklch(96% 0.02 150);
+  
+  --light-danger: oklch(60% 0.18 20);        /* Rose/Red */
+  --light-danger-bg: oklch(96.5% 0.015 20);
+  --light-danger-text: oklch(48% 0.18 20);
+
+  /* Dark Theme Color Values (OKLCH) */
+  --dark-bg: oklch(14% 0.008 240);
+  --dark-surface: oklch(18% 0.012 240);
+  --dark-surface-subtle: oklch(22% 0.015 240);
+  --dark-border: oklch(28% 0.018 240);
+  
+  --dark-text: oklch(85% 0.01 240);
+  --dark-text-h: oklch(98% 0.005 240);
+  --dark-text-muted: oklch(65% 0.015 240);
+
+  --dark-accent: oklch(72% 0.15 250);       /* Soft Vibrant Indigo */
+  --dark-accent-hover: oklch(78% 0.13 250);
+  --dark-accent-bg: oklch(24% 0.03 250);
+  
+  --dark-success: oklch(76% 0.10 150);
+  --dark-success-bg: oklch(22% 0.025 150);
+  
+  --dark-danger: oklch(72% 0.14 20);
+  --dark-danger-bg: oklch(22% 0.025 20);
+  --dark-danger-text: oklch(82% 0.10 20);
+
+  /* Fallback Base Styles (Overridden by light-dark when supported) */
+  --bg: var(--light-bg);
+  --surface: var(--light-surface);
+  --surface-subtle: var(--light-surface-subtle);
+  --border: var(--light-border);
+  
+  --text: var(--light-text);
+  --text-h: var(--light-text-h);
+  --text-muted: var(--light-text-muted);
+
+  --accent: var(--light-accent);
+  --accent-hover: var(--light-accent-hover);
+  --accent-bg: var(--light-accent-bg);
+
+  --success: var(--light-success);
+  --success-bg: var(--light-success-bg);
+
+  --danger: var(--light-danger);
+  --danger-bg: var(--light-danger-bg);
+  --danger-text: var(--light-danger-text);
+
+  /* UI Tokens */
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-lg: 16px;
+  
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.04);
+  --shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.05), 0 2px 6px -1px rgba(0, 0, 0, 0.03);
+  --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 10px 10px -5px rgba(0, 0, 0, 0.03);
+  
+  --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-normal: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  
+  /* Browser UI Customization Hooks */
+  accent-color: var(--accent);
+  
+  --color-scrollbar-track: oklch(95% 0.005 240);
+  --color-scrollbar-thumb: oklch(80% 0.01 240);
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: var(--dark-bg);
+    --surface: var(--dark-surface);
+    --surface-subtle: var(--dark-surface-subtle);
+    --border: var(--dark-border);
+    
+    --text: var(--dark-text);
+    --text-h: var(--dark-text-h);
+    --text-muted: var(--dark-text-muted);
+
+    --accent: var(--dark-accent);
+    --accent-hover: var(--dark-accent-hover);
+    --accent-bg: var(--dark-accent-bg);
+
+    --success: var(--dark-success);
+    --success-bg: var(--dark-success-bg);
+
+    --danger: var(--dark-danger);
+    --danger-bg: var(--dark-danger-bg);
+    --danger-text: var(--dark-danger-text);
+
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
+    --shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.3), 0 2px 6px -1px rgba(0, 0, 0, 0.2);
+    --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.4), 0 10px 10px -5px rgba(0, 0, 0, 0.3);
+    
+    --color-scrollbar-track: oklch(14% 0.01 240);
+    --color-scrollbar-thumb: oklch(30% 0.01 240);
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --bg: light-dark(var(--light-bg), var(--dark-bg));
+    --surface: light-dark(var(--light-surface), var(--dark-surface));
+    --surface-subtle: light-dark(var(--light-surface-subtle), var(--dark-surface-subtle));
+    --border: light-dark(var(--light-border), var(--dark-border));
+    
+    --text: light-dark(var(--light-text), var(--dark-text));
+    --text-h: light-dark(var(--light-text-h), var(--dark-text-h));
+    --text-muted: light-dark(var(--light-text-muted), var(--dark-text-muted));
+
+    --accent: light-dark(var(--light-accent), var(--dark-accent));
+    --accent-hover: light-dark(var(--light-accent-hover), var(--dark-accent-hover));
+    --accent-bg: light-dark(var(--light-accent-bg), var(--dark-accent-bg));
+
+    --success: light-dark(var(--light-success), var(--dark-success));
+    --success-bg: light-dark(var(--light-success-bg), var(--dark-success-bg));
+
+    --danger: light-dark(var(--light-danger), var(--dark-danger));
+    --danger-bg: light-dark(var(--light-danger-bg), var(--dark-danger-bg));
+    --danger-text: light-dark(var(--light-danger-text), var(--dark-danger-text));
+
+    --shadow-sm: light-dark(0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.2));
+    --shadow: light-dark(0 4px 12px -2px rgba(0, 0, 0, 0.05), 0 4px 12px -2px rgba(0, 0, 0, 0.3));
+    --shadow-lg: light-dark(0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 20px 25px -5px rgba(0, 0, 0, 0.4));
+    
+    --color-scrollbar-track: light-dark(oklch(95% 0.005 240), oklch(14% 0.01 240));
+    --color-scrollbar-thumb: light-dark(oklch(80% 0.01 240), oklch(30% 0.01 240));
+  }
+}
+
+::selection {
+  background-color: var(--accent);
+  color: var(--surface);
 }
 
 * {
@@ -29,6 +162,11 @@
 
 body {
   margin: 0;
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 #app {
@@ -37,45 +175,67 @@ body {
 
 h1, h2, h3 {
   color: var(--text-h);
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-weight: 700;
   margin: 0 0 16px;
+  letter-spacing: -0.02em;
 }
 
 h1 {
-  font-size: 24px;
+  font-size: clamp(1.75rem, 1.4rem + 1.75vw, 2.5rem);
+  line-height: 1.15;
+  text-wrap: balance;
 }
 
 h2 {
-  font-size: 20px;
+  font-size: clamp(1.35rem, 1.15rem + 1vw, 1.85rem);
+  line-height: 1.25;
+  text-wrap: balance;
 }
 
 h3 {
-  font-size: 16px;
+  font-size: clamp(1.1rem, 1.05rem + 0.25vw, 1.35rem);
+  line-height: 1.35;
   margin-top: 24px;
 }
 
 p {
   margin: 0 0 12px;
+  line-height: 1.6;
 }
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
+  color: inherit;
 }
 
 button {
   cursor: pointer;
   border: none;
   border-radius: var(--radius);
-  padding: 8px 14px;
+  padding: 10px 18px;
   background: var(--accent);
-  color: white;
-  font-weight: 500;
-  transition: background 0.15s;
+  color: var(--surface);
+  font-weight: 600;
+  font-size: 14px;
+  transition: all var(--transition-fast);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: var(--shadow-sm);
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: var(--accent-hover);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(0);
   }
 
   &:focus-visible {
@@ -83,22 +243,31 @@ button {
     outline-offset: 2px;
   }
 
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
   &.secondary {
-    background: white;
+    background: var(--surface);
     color: var(--text);
     border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
 
-    &:hover {
-      background: var(--bg);
+    &:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      border-color: var(--text-muted);
     }
   }
 
   &.danger {
     background: var(--danger-bg);
-    color: var(--danger);
+    color: var(--danger-text);
+    border: 1px solid light-dark(oklch(90% 0.05 20), oklch(25% 0.05 20));
 
-    &:hover {
-      background: #fee2e2;
+    &:hover:not(:disabled) {
+      background: light-dark(oklch(93% 0.05 20), oklch(28% 0.05 20));
+      border-color: var(--danger);
     }
   }
 
@@ -106,8 +275,14 @@ button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 8px;
-    line-height: 1;
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    aspect-ratio: 1;
+    box-shadow: none;
+
+    &.secondary {
+      border: 1px solid var(--border);
+    }
 
     svg {
       width: 18px;
@@ -118,25 +293,34 @@ button {
 
 input,
 select {
-  padding: 8px 10px;
+  padding: 10px 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: white;
+  background: var(--surface);
   color: var(--text);
   width: 100%;
+  transition: all var(--transition-fast);
+  box-shadow: inset var(--shadow-sm);
 
   &:focus {
     outline: 2px solid var(--accent-bg);
     border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+
+  &::placeholder {
+    color: var(--text-muted);
   }
 }
 
 label {
   display: block;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--text-h);
-  margin-bottom: 4px;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
 .hidden {

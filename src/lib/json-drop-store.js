@@ -5,7 +5,7 @@ import { getLocalFileData, saveLocalFileData, updateFileMetadata } from './store
 
 const CONNECTION_KEY = 'json-drop-connection'
 const ACTIVE_FILE_KEY = 'json-drop-active-file'
-const FILE_PREFIX = 'shared-expenses'
+const LEDGER_COLLECTION = 'shared-expenses'
 
 export function getConnection() {
   try {
@@ -46,7 +46,6 @@ export function createJsonDrop(config) {
   return new JsonDrop({
     baseUrl: config.baseUrl,
     token: config.token || undefined,
-    project: config.projectId || undefined,
   })
 }
 
@@ -63,44 +62,61 @@ function emptyFileData() {
   return { name: 'Untitled', people: [], expenses: [], payments: [] }
 }
 
-function msgFor(e) {
-  if (!(e instanceof JsonDropError)) return e.message || 'Network error'
-  switch (e.code) {
+function msgFor(error) {
+  if (!(error instanceof JsonDropError)) return error.message || 'Network error'
+  switch (error.code) {
     case 'unauthenticated': return 'Authentication required — check your token.'
-    case 'forbidden': return 'You do not have access to this file.'
-    case 'not_found': return 'File not found on the server.'
-    case 'conflict': return 'This file was modified by another device.'
+    case 'forbidden': return 'You do not have access to this group.'
+    case 'not_found': return 'This group no longer exists on the server.'
+    case 'conflict': return 'This group was modified by another member.'
     case 'storage_limit': return 'Storage limit reached for this project.'
     case 'rate_limited': return 'Too many requests — please wait a moment.'
     case 'bad_request': return 'The server rejected the request.'
-    default: return e.message || 'Server error.'
+    default: return error.message || 'Server error.'
   }
 }
 
-export async function listFiles(db) {
-  const result = await db.collection(FILE_PREFIX).list({ prefix: `${FILE_PREFIX}/` })
-  return result.docs.map((doc) => ({
-    id: doc.id,
-    path: doc.path,
-    name: doc.content?.name || 'Untitled',
-    version: doc.version,
-    updatedAt: doc.updated_at,
+export async function listWorkspaceLedgers(db) {
+  const workspaces = await db.workspaces.list()
+  const results = await Promise.all(workspaces.map(async (workspace) => {
+    const result = await db.workspace(workspace.id).collection(LEDGER_COLLECTION).list()
+    return result.docs.map((doc) => ({
+      id: `workspace-${workspace.id}-${doc.id}`,
+      type: 'workspace',
+      workspaceId: workspace.id,
+      documentId: doc.id,
+      name: doc.content?.name || workspace.name,
+      version: doc.version,
+      updatedAt: doc.updated_at,
+    }))
   }))
+  return results.flat()
 }
 
-export async function createFile(db, name) {
-  const content = { name, ...createEmptyData() }
-  const result = await db.collection(FILE_PREFIX).add(content)
-  return {
-    id: result.id,
-    path: result.path,
+export async function createWorkspaceLedger(db, name) {
+  const workspace = await db.workspaces.create({ name })
+  const ledger = await db.workspace(workspace.id).collection(LEDGER_COLLECTION).add({
     name,
-    version: result.version,
+    ...createEmptyData(),
+  })
+  return {
+    id: `workspace-${workspace.id}-${ledger.id}`,
+    type: 'workspace',
+    workspaceId: workspace.id,
+    documentId: ledger.id,
+    name,
+    version: ledger.version,
+    updatedAt: ledger.updated_at,
+    hasUnsavedChanges: false,
   }
 }
 
-export async function deleteFile(db, path, version) {
-  await db.doc(path).delete({ ifMatch: version })
+export async function deleteWorkspace(db, workspaceId) {
+  await db.workspace(workspaceId).delete()
+}
+
+function workspaceDoc(db, file) {
+  return db.workspace(file.workspaceId).doc(file.documentId)
 }
 
 export function useJsonDropFile(db, activeFile, setActiveFileState) {
@@ -125,53 +141,36 @@ export function useJsonDropFile(db, activeFile, setActiveFileState) {
     if (prevFileId.current !== activeFile.id) {
       prevFileId.current = activeFile.id
       isInitialLoad.current = true
-      const localData = getLocalFileData(activeFile.id)
-      setData(localData)
+      setData(getLocalFileData(activeFile.id))
       setStatus('idle')
       setError(null)
       setErrorCode(null)
     }
 
-    if (activeFile.type !== 'synced' || !db) {
-      return
-    }
+    if (activeFile.type !== 'workspace' || !db) return
 
     let cancelled = false
     setStatus('syncing')
-
-    db.doc(activeFile.path).get()
+    workspaceDoc(db, activeFile).get()
       .then((doc) => {
         if (cancelled) return
-
-        const remoteVersion = doc.version
-        const localVersion = activeFile.version
-
-        if (remoteVersion !== localVersion) {
-          if (!activeFile.hasUnsavedChanges) {
-            const remoteContent = normalizeContent(doc.content)
-            setData(remoteContent)
-            saveLocalFileData(activeFile.id, remoteContent)
-
-            const updatedMeta = {
-              ...activeFile,
-              version: remoteVersion,
-              updatedAt: doc.updated_at || new Date().toISOString(),
-            }
-            updateFileMetadata(activeFile.id, updatedMeta)
-            if (setActiveFileState) {
-              setActiveFileState(updatedMeta)
-            }
-            setStatus('idle')
-          } else {
-            setStatus('conflict')
-          }
-        } else {
+        if (doc.version !== activeFile.version) {
           if (activeFile.hasUnsavedChanges) {
-            triggerCloudSave(data, doc.version)
-          } else {
-            setStatus('idle')
+            setStatus('conflict')
+            return
           }
+          const remoteContent = normalizeContent(doc.content)
+          const updatedMeta = {
+            ...activeFile,
+            version: doc.version,
+            updatedAt: doc.updated_at || new Date().toISOString(),
+          }
+          setData(remoteContent)
+          saveLocalFileData(activeFile.id, remoteContent)
+          updateFileMetadata(activeFile.id, updatedMeta)
+          setActiveFileState?.(updatedMeta)
         }
+        setStatus('idle')
       })
       .catch((e) => {
         if (cancelled) return
@@ -180,50 +179,40 @@ export function useJsonDropFile(db, activeFile, setActiveFileState) {
         setErrorCode(e instanceof JsonDropError ? e.code : null)
       })
 
-    return () => {
-      cancelled = true
-    }
+    return () => { cancelled = true }
   }, [db, activeFile?.id])
 
   useEffect(() => {
     if (!activeFile) return
-
     if (isInitialLoad.current) {
       isInitialLoad.current = false
       return
     }
 
     saveLocalFileData(activeFile.id, data)
-
-    const updatedMeta = {
+    const pendingMeta = {
       ...activeFile,
-      hasUnsavedChanges: activeFile.type === 'synced',
+      hasUnsavedChanges: activeFile.type === 'workspace',
       updatedAt: new Date().toISOString(),
     }
-    updateFileMetadata(activeFile.id, updatedMeta)
-    if (setActiveFileState) {
-      setActiveFileState(updatedMeta)
-    }
+    updateFileMetadata(activeFile.id, pendingMeta)
+    setActiveFileState?.(pendingMeta)
 
-    if (activeFile.type !== 'synced' || !db || status === 'conflict') {
-      return
-    }
+    if (activeFile.type !== 'workspace' || !db || status === 'conflict') return
 
     clearTimeout(saveTimer.current)
     saveTimer.current = setTimeout(async () => {
       setStatus('saving')
       try {
-        const result = await db.doc(activeFile.path).set(data, { ifMatch: activeFile.version })
+        const result = await workspaceDoc(db, activeFile).set(data, { ifMatch: activeFile.version })
         const savedMeta = {
           ...activeFile,
           hasUnsavedChanges: false,
           version: result.version,
-          updatedAt: new Date().toISOString(),
+          updatedAt: result.updated_at || new Date().toISOString(),
         }
         updateFileMetadata(activeFile.id, savedMeta)
-        if (setActiveFileState) {
-          setActiveFileState(savedMeta)
-        }
+        setActiveFileState?.(savedMeta)
         setStatus('saved')
       } catch (e) {
         if (e instanceof JsonDropError && e.code === 'conflict') {
@@ -239,81 +228,30 @@ export function useJsonDropFile(db, activeFile, setActiveFileState) {
     return () => clearTimeout(saveTimer.current)
   }, [data])
 
-  async function triggerCloudSave(currentData, remoteVersion) {
-    setStatus('saving')
-    try {
-      const result = await db.doc(activeFile.path).set(currentData, { ifMatch: remoteVersion })
-      const savedMeta = {
-        ...activeFile,
-        hasUnsavedChanges: false,
-        version: result.version,
-        updatedAt: new Date().toISOString(),
-      }
-      updateFileMetadata(activeFile.id, savedMeta)
-      if (setActiveFileState) {
-        setActiveFileState(savedMeta)
-      }
-      setStatus('saved')
-    } catch (e) {
-      if (e instanceof JsonDropError && e.code === 'conflict') {
-        setStatus('conflict')
-      } else {
-        setStatus('offline')
-        setError(msgFor(e))
-        setErrorCode(e instanceof JsonDropError ? e.code : null)
-      }
-    }
-  }
-
   async function reload() {
-    if (!activeFile || !db) return
+    if (!activeFile || activeFile.type !== 'workspace' || !db) return
     setStatus('loading')
     try {
-      const doc = await db.doc(activeFile.path).get()
+      const doc = await workspaceDoc(db, activeFile).get()
       const remoteContent = normalizeContent(doc.content)
-      setData(remoteContent)
-      saveLocalFileData(activeFile.id, remoteContent)
-
       const updatedMeta = {
         ...activeFile,
         hasUnsavedChanges: false,
         version: doc.version,
         updatedAt: doc.updated_at || new Date().toISOString(),
       }
+      setData(remoteContent)
+      saveLocalFileData(activeFile.id, remoteContent)
       updateFileMetadata(activeFile.id, updatedMeta)
-      if (setActiveFileState) {
-        setActiveFileState(updatedMeta)
-      }
+      setActiveFileState?.(updatedMeta)
       setStatus('idle')
       setError(null)
     } catch (e) {
       setStatus('error')
       setError(msgFor(e))
+      setErrorCode(e instanceof JsonDropError ? e.code : null)
     }
   }
 
-  async function forceOverwrite() {
-    if (!activeFile || !db) return
-    setStatus('saving')
-    setError(null)
-    try {
-      const result = await db.doc(activeFile.path).set(data)
-      const updatedMeta = {
-        ...activeFile,
-        hasUnsavedChanges: false,
-        version: result.version,
-        updatedAt: new Date().toISOString(),
-      }
-      updateFileMetadata(activeFile.id, updatedMeta)
-      if (setActiveFileState) {
-        setActiveFileState(updatedMeta)
-      }
-      setStatus('saved')
-    } catch (e) {
-      setStatus('error')
-      setError(msgFor(e))
-    }
-  }
-
-  return { data, setData, status, error, errorCode, reload, forceOverwrite }
+  return { data, setData, status, error, errorCode, reload }
 }

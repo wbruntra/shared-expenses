@@ -65,8 +65,8 @@ export function App() {
 
   function handleConnect(config) {
     setConnectError('')
-    if (!config.baseUrl || !config.projectId) {
-      setConnectError('Server URL and project ID are required.')
+    if (!config.baseUrl || !config.token) {
+      setConnectError('Server URL and a personal API token are required.')
       return
     }
     persistConnection(config)
@@ -144,7 +144,7 @@ export function App() {
     )
   }
 
-  const { data, setData, status, error, errorCode, reload, forceOverwrite } = file
+  const { data, setData, status, error, errorCode, reload } = file
 
   return (
     <div class="app">
@@ -207,9 +207,6 @@ export function App() {
           <div class="conflict-actions">
             <button type="button" class="secondary" onClick={reload}>
               Reload their changes
-            </button>
-            <button type="button" onClick={forceOverwrite}>
-              Overwrite with mine
             </button>
           </div>
         </div>
