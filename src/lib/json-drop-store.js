@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'preact/hooks'
 import { JsonDrop, JsonDropError } from '@wbruntra/json-drop'
-import { createEmptyData } from './data.js'
+import { createEmptyData, normalizeTagMeta } from './data.js'
 import { getLocalFileData, saveLocalFileData, updateFileMetadata } from './store.js'
 
 const CONNECTION_KEY = 'json-drop-connection'
@@ -55,11 +55,12 @@ export function normalizeContent(content) {
     people: Array.isArray(content?.people) ? content.people : [],
     expenses: Array.isArray(content?.expenses) ? content.expenses : [],
     payments: Array.isArray(content?.payments) ? content.payments : [],
+    tagMeta: normalizeTagMeta(content?.tagMeta),
   }
 }
 
 function emptyFileData() {
-  return { name: 'Untitled', people: [], expenses: [], payments: [] }
+  return { name: 'Untitled', people: [], expenses: [], payments: [], tagMeta: {} }
 }
 
 function msgFor(error) {

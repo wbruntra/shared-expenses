@@ -1,4 +1,4 @@
-import { STORAGE_KEY, createEmptyData } from './data.js'
+import { STORAGE_KEY, createEmptyData, normalizeTagMeta } from './data.js'
 
 export function getLocalFiles() {
   try {
@@ -23,6 +23,7 @@ export function getLocalFileData(fileId) {
       people: Array.isArray(parsed.people) ? parsed.people : [],
       expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
       payments: Array.isArray(parsed.payments) ? parsed.payments : [],
+      tagMeta: normalizeTagMeta(parsed.tagMeta),
     }
   } catch {
     return { name: 'Untitled', ...createEmptyData() }
@@ -110,6 +111,7 @@ export function importFromFile(file) {
           people: Array.isArray(parsed.people) ? parsed.people : [],
           expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
           payments: Array.isArray(parsed.payments) ? parsed.payments : [],
+          tagMeta: normalizeTagMeta(parsed.tagMeta),
         }
         resolve(data)
       } catch (err) {

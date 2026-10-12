@@ -1,20 +1,30 @@
 import { useState } from 'preact/hooks'
-import { FiCopy, FiEdit2, FiPlus, FiTrash2, FiX } from 'react-icons/fi'
-import { formatCurrency } from '../lib/data.js'
+import { FiCopy, FiEdit2, FiPlus, FiTrash2, FiX, FiDroplet } from 'react-icons/fi'
+import { collectTags, formatCurrency } from '../lib/data.js'
 import { useMediaQuery } from '../lib/use-media-query.js'
 import { ExpenseForm } from './ExpenseForm.jsx'
+import { TagChip } from './TagChip.jsx'
+import { TagManager } from './TagManager.jsx'
 
 export function ExpenseList({ data, onChange }) {
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [duplicatingExpense, setDuplicatingExpense] = useState(null)
   const [selectedExpenseIds, setSelectedExpenseIds] = useState(() => new Set())
+  const [filterTags, setFilterTags] = useState(() => new Set())
+  const [showTagManager, setShowTagManager] = useState(false)
   const isMobile = useMediaQuery('(max-width: 600px)')
   const peopleById = Object.fromEntries(data.people.map((p) => [p.id, p]))
 
-  const sortedExpenses = [...data.expenses].sort(
-    (a, b) => new Date(b.date) - new Date(a.date)
-  )
+  const allTags = collectTags(data.expenses)
+  const activeFilterTags = [...filterTags].filter((tag) => allTags.includes(tag))
+  const sortedExpenses = data.expenses
+    .filter(
+      (expense) =>
+        activeFilterTags.length === 0 ||
+        activeFilterTags.some((tag) => expense.tags?.includes(tag))
+    )
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
   const selectedExpenses = sortedExpenses.filter((expense) =>
     selectedExpenseIds.has(expense.id)
   )
@@ -25,6 +35,13 @@ export function ExpenseList({ data, onChange }) {
   const paidByTotals = selectedExpenses.reduce((totals, expense) => {
     const amount = Number(expense.amount) || 0
     totals[expense.paidBy] = (totals[expense.paidBy] || 0) + amount
+    return totals
+  }, {})
+  const tagTotals = selectedExpenses.reduce((totals, expense) => {
+    const amount = Number(expense.amount) || 0
+    for (const tag of expense.tags ?? []) {
+      totals[tag] = (totals[tag] || 0) + amount
+    }
     return totals
   }, {})
   const owedTotals = selectedExpenses.reduce((totals, expense) => {
@@ -41,6 +58,18 @@ export function ExpenseList({ data, onChange }) {
         next.delete(id)
       } else {
         next.add(id)
+      }
+      return next
+    })
+  }
+
+  function toggleFilterTag(tag) {
+    setFilterTags((current) => {
+      const next = new Set(current)
+      if (next.has(tag)) {
+        next.delete(tag)
+      } else {
+        next.add(tag)
       }
       return next
     })
@@ -138,8 +167,50 @@ export function ExpenseList({ data, onChange }) {
         />
       )}
 
+      {allTags.length > 0 && (
+        <div class="tag-filter" role="group" aria-label="Filter by tag">
+          {allTags.map((tag) => (
+            <TagChip
+              key={tag}
+              tag={tag}
+              tagMeta={data.tagMeta}
+              active={filterTags.has(tag)}
+              onClick={() => toggleFilterTag(tag)}
+            />
+          ))}
+          {activeFilterTags.length > 0 && (
+            <button
+              type="button"
+              class="tag-filter-clear"
+              onClick={() => setFilterTags(new Set())}
+            >
+              Clear
+            </button>
+          )}
+          <button
+            type="button"
+            class="icon-button secondary tag-manage-btn"
+            onClick={() => setShowTagManager(true)}
+            aria-label="Edit tag colors"
+            title="Edit tag colors"
+          >
+            <FiDroplet />
+          </button>
+        </div>
+      )}
+
+      {showTagManager && (
+        <TagManager
+          data={data}
+          onChange={onChange}
+          onClose={() => setShowTagManager(false)}
+        />
+      )}
+
       {sortedExpenses.length === 0 ? (
-        <p class="empty">No expenses yet.</p>
+        <p class="empty">
+          {data.expenses.length === 0 ? 'No expenses yet.' : 'No expenses match the selected tags.'}
+        </p>
       ) : isMobile ? (
         <ul class="card-list">
           {sortedExpenses.map((expense) => (
@@ -153,6 +224,7 @@ export function ExpenseList({ data, onChange }) {
                 <span>·</span>
                 <span>Paid by {peopleById[expense.paidBy]?.name}</span>
               </div>
+              <ExpenseTags expense={expense} tagMeta={data.tagMeta} />
               <div class="card-shares">{formatShares(expense.split)}</div>
               <div class="card-actions">
                 <button
@@ -208,7 +280,10 @@ export function ExpenseList({ data, onChange }) {
                   aria-selected={selectedExpenseIds.has(expense.id)}
                 >
                   <td>{expense.date}</td>
-                  <td>{expense.description}</td>
+                  <td>
+                    {expense.description}
+                    <ExpenseTags expense={expense} tagMeta={data.tagMeta} />
+                  </td>
                   <td>{peopleById[expense.paidBy]?.name}</td>
                   <td class="numeric">
                     <button
@@ -288,6 +363,22 @@ export function ExpenseList({ data, onChange }) {
                 totals={paidByTotals}
                 peopleById={peopleById}
               />
+              {Object.keys(tagTotals).length > 0 && (
+                <div class="expense-summary-section">
+                  <h4>By tag</h4>
+                  <ul class="expense-summary-list">
+                    {Object.entries(tagTotals)
+                      .sort(([, a], [, b]) => b - a)
+                      .map(([tag, amount]) => (
+                        <li key={tag}>
+                          <TagChip tag={tag} tagMeta={data.tagMeta} small />
+                          <strong>{formatCurrency(amount)}</strong>
+                        </li>
+                      ))}
+                  </ul>
+                  <p class="hint">Expenses with several tags count under each.</p>
+                </div>
+              )}
               <SummaryList
                 title="Each person owes"
                 totals={owedTotals}
@@ -298,6 +389,17 @@ export function ExpenseList({ data, onChange }) {
         </div>
       )}
     </section>
+  )
+}
+
+function ExpenseTags({ expense, tagMeta }) {
+  if (!expense.tags?.length) return null
+  return (
+    <div class="expense-tags">
+      {expense.tags.map((tag) => (
+        <TagChip key={tag} tag={tag} tagMeta={tagMeta} small />
+      ))}
+    </div>
   )
 }
 

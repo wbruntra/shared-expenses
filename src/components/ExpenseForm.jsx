@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'preact/hooks'
 import { FiCheck, FiX } from 'react-icons/fi'
-import { createExpense, equalSplit, formatCurrency, roundMoney } from '../lib/data.js'
+import { createExpense, equalSplit, formatCurrency, normalizeTags, roundMoney } from '../lib/data.js'
+import { TagInput } from './TagInput.jsx'
 
 export function ExpenseForm({ data, expense, initialData, onSave, onCancel }) {
   const people = data.people
@@ -28,6 +29,7 @@ export function ExpenseForm({ data, expense, initialData, onSave, onCancel }) {
   const [split, setSplit] = useState(() =>
     source ? { ...source.split } : {}
   )
+  const [tags, setTags] = useState(() => normalizeTags(source?.tags))
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -96,6 +98,7 @@ export function ExpenseForm({ data, expense, initialData, onSave, onCancel }) {
       amount: numAmount,
       date,
       paidBy,
+      tags,
       split: Object.fromEntries(
         selected.map((id) => [id, roundMoney(split[id] || 0)])
       ),
@@ -165,6 +168,8 @@ export function ExpenseForm({ data, expense, initialData, onSave, onCancel }) {
           </select>
         </div>
       </div>
+
+      <TagInput data={data} tags={tags} onChange={setTags} />
 
       <fieldset class="field">
         <legend>Participants</legend>
