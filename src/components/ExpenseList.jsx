@@ -1,8 +1,9 @@
 import { useState } from 'preact/hooks'
-import { FiCopy, FiEdit2, FiPlus, FiTrash2, FiX, FiDroplet } from 'react-icons/fi'
+import { FiCopy, FiEdit2, FiPlus, FiTrash2, FiX, FiDroplet, FiUpload } from 'react-icons/fi'
 import { collectTags, formatCurrency } from '../lib/data.js'
 import { useMediaQuery } from '../lib/use-media-query.js'
 import { ExpenseForm } from './ExpenseForm.jsx'
+import { ExpenseImporter } from './ExpenseImporter.jsx'
 import { TagChip } from './TagChip.jsx'
 import { TagManager } from './TagManager.jsx'
 
@@ -13,6 +14,7 @@ export function ExpenseList({ data, onChange }) {
   const [selectedExpenseIds, setSelectedExpenseIds] = useState(() => new Set())
   const [filterTags, setFilterTags] = useState(() => new Set())
   const [showTagManager, setShowTagManager] = useState(false)
+  const [showImporter, setShowImporter] = useState(false)
   const isMobile = useMediaQuery('(max-width: 600px)')
   const peopleById = Object.fromEntries(data.people.map((p) => [p.id, p]))
 
@@ -137,21 +139,45 @@ export function ExpenseList({ data, onChange }) {
       <div class="panel-header">
         <h2>Expenses</h2>
         {!showForm && (
-          <button
-            type="button"
-            class="icon-button"
-            onClick={() => {
-              setEditingId(null)
-              setDuplicatingExpense(null)
-              setShowForm(true)
-            }}
-            aria-label="Add expense"
-            title="Add expense"
-          >
-            <FiPlus />
-          </button>
+          <div class="panel-actions">
+            {data.people.length >= 2 && (
+              <button
+                type="button"
+                class="icon-button secondary"
+                onClick={() => setShowImporter(true)}
+                aria-label="Import CSV"
+                title="Import transactions from CSV"
+              >
+                <FiUpload />
+              </button>
+            )}
+            <button
+              type="button"
+              class="icon-button"
+              onClick={() => {
+                setEditingId(null)
+                setDuplicatingExpense(null)
+                setShowForm(true)
+              }}
+              aria-label="Add expense"
+              title="Add expense"
+            >
+              <FiPlus />
+            </button>
+          </div>
         )}
       </div>
+
+      {showImporter && (
+        <ExpenseImporter
+          data={data}
+          onClose={() => setShowImporter(false)}
+          onImport={(expenses) => {
+            onChange({ ...data, expenses: [...data.expenses, ...expenses] })
+            setShowImporter(false)
+          }}
+        />
+      )}
 
       {showForm && (
         <ExpenseForm
