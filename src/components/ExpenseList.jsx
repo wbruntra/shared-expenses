@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { FiCopy, FiEdit2, FiPlus, FiTrash2, FiX, FiDroplet, FiUpload } from 'react-icons/fi'
 import { collectTags, formatCurrency } from '../lib/data.js'
 import { useMediaQuery } from '../lib/use-media-query.js'
@@ -8,6 +8,7 @@ import { TagChip } from './TagChip.jsx'
 import { TagManager } from './TagManager.jsx'
 
 export function ExpenseList({ data, onChange }) {
+  const money = (value) => formatCurrency(value, data.currency)
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [duplicatingExpense, setDuplicatingExpense] = useState(null)
@@ -15,7 +16,15 @@ export function ExpenseList({ data, onChange }) {
   const [filterTags, setFilterTags] = useState(() => new Set())
   const [showTagManager, setShowTagManager] = useState(false)
   const [showImporter, setShowImporter] = useState(false)
+  const formRef = useRef(null)
   const isMobile = useMediaQuery('(max-width: 600px)')
+  // The form renders above the list, so bring it into view when it opens.
+  useEffect(() => {
+    if (showForm) {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [showForm, editingId, duplicatingExpense])
+
   const peopleById = Object.fromEntries(data.people.map((p) => [p.id, p]))
 
   const allTags = collectTags(data.expenses)
@@ -129,7 +138,7 @@ export function ExpenseList({ data, onChange }) {
   function formatShares(split) {
     return Object.entries(split)
       .map(
-        ([id, amount]) => `${peopleById[id]?.name}: ${formatCurrency(amount)}`
+        ([id, amount]) => `${peopleById[id]?.name}: ${money(amount)}`
       )
       .join(', ')
   }
@@ -180,6 +189,7 @@ export function ExpenseList({ data, onChange }) {
       )}
 
       {showForm && (
+        <div ref={formRef} class="expense-form-anchor">
         <ExpenseForm
           data={data}
           expense={
@@ -191,6 +201,7 @@ export function ExpenseList({ data, onChange }) {
           onSave={handleSave}
           onCancel={handleCancel}
         />
+        </div>
       )}
 
       {allTags.length > 0 && (
@@ -243,7 +254,7 @@ export function ExpenseList({ data, onChange }) {
             <li key={expense.id} class="card expense-card">
               <div class="card-header">
                 <span class="card-title">{expense.description}</span>
-                <span class="card-amount">{formatCurrency(expense.amount)}</span>
+                <span class="card-amount">{money(expense.amount)}</span>
               </div>
               <div class="card-meta">
                 <span>{expense.date}</span>
@@ -320,7 +331,7 @@ export function ExpenseList({ data, onChange }) {
                       aria-label={`${selectedExpenseIds.has(expense.id) ? 'Deselect' : 'Select'} ${expense.description}`}
                       title={`${selectedExpenseIds.has(expense.id) ? 'Deselect' : 'Select'} expense`}
                     >
-                      {formatCurrency(expense.amount)}
+                      {money(expense.amount)}
                     </button>
                   </td>
                   <td class="shares">{formatShares(expense.split)}</td>
@@ -381,13 +392,14 @@ export function ExpenseList({ data, onChange }) {
 
               <div class="expense-summary-total">
                 <span>Total paid</span>
-                <strong>{formatCurrency(selectedTotal)}</strong>
+                <strong>{money(selectedTotal)}</strong>
               </div>
 
               <SummaryList
                 title="Paid by"
                 totals={paidByTotals}
                 peopleById={peopleById}
+                money={money}
               />
               {Object.keys(tagTotals).length > 0 && (
                 <div class="expense-summary-section">
@@ -398,7 +410,7 @@ export function ExpenseList({ data, onChange }) {
                       .map(([tag, amount]) => (
                         <li key={tag}>
                           <TagChip tag={tag} tagMeta={data.tagMeta} small />
-                          <strong>{formatCurrency(amount)}</strong>
+                          <strong>{money(amount)}</strong>
                         </li>
                       ))}
                   </ul>
@@ -409,6 +421,7 @@ export function ExpenseList({ data, onChange }) {
                 title="Each person owes"
                 totals={owedTotals}
                 peopleById={peopleById}
+                money={money}
               />
             </aside>
           )}
@@ -429,7 +442,7 @@ function ExpenseTags({ expense, tagMeta }) {
   )
 }
 
-function SummaryList({ title, totals, peopleById }) {
+function SummaryList({ title, totals, peopleById, money }) {
   return (
     <div class="expense-summary-section">
       <h4>{title}</h4>
@@ -439,7 +452,7 @@ function SummaryList({ title, totals, peopleById }) {
           .map(([personId, amount]) => (
             <li key={personId}>
               <span>{peopleById[personId]?.name || 'Unknown person'}</span>
-              <strong>{formatCurrency(amount)}</strong>
+              <strong>{money(amount)}</strong>
             </li>
           ))}
       </ul>

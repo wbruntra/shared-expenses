@@ -32,14 +32,15 @@ function rowSplit(row, people) {
   return row.custom ?? equalSplit(row.amount, people.map((p) => p.id))
 }
 
-function splitProblem(row, people) {
+function splitProblem(row, money) {
   if (!row.custom) return ''
   const total = Object.values(row.custom).reduce((a, b) => a + b, 0)
   const diff = roundMoney(row.amount - total)
-  return Math.abs(diff) > 0.01 ? `Shares are off by ${formatCurrency(Math.abs(diff))}` : ''
+  return Math.abs(diff) > 0.01 ? `Shares are off by ${money(Math.abs(diff))}` : ''
 }
 
 export function ExpenseImporter({ data, onImport, onClose }) {
+  const money = (value) => formatCurrency(value, data.currency)
   const people = data.people
   const [rows, setRows] = useState(null)
   const [fileName, setFileName] = useState('')
@@ -84,7 +85,7 @@ export function ExpenseImporter({ data, onImport, onClose }) {
   }
 
   const selected = rows?.filter((r) => r.include) ?? []
-  const problems = selected.filter((r) => splitProblem(r, people) || !(r.paidBy || defaultPayor))
+  const problems = selected.filter((r) => splitProblem(r, money) || !(r.paidBy || defaultPayor))
   const total = selected.reduce((sum, r) => sum + r.amount, 0)
 
   function handleImport() {
@@ -162,7 +163,7 @@ export function ExpenseImporter({ data, onImport, onClose }) {
 
               <ul class="importer-list">
                 {rows.map((row) => {
-                  const problem = row.include ? splitProblem(row, people) : ''
+                  const problem = row.include ? splitProblem(row, money) : ''
                   const payor = row.paidBy || defaultPayor
                   const split = rowSplit(row, people)
                   return (
@@ -186,7 +187,7 @@ export function ExpenseImporter({ data, onImport, onClose }) {
                           onInput={(e) => patch(row.key, { merchant: e.currentTarget.value })}
                           aria-label="Description"
                         />
-                        <span class="importer-amount">{formatCurrency(row.amount)}</span>
+                        <span class="importer-amount">{money(row.amount)}</span>
                         <button
                           type="button"
                           class={`importer-split${row.custom ? ' custom' : ''}`}
@@ -211,7 +212,7 @@ export function ExpenseImporter({ data, onImport, onClose }) {
                         )}
                         {row.custom && (
                           <span class="importer-flag plain">
-                            {people.map((p) => `${p.name} ${formatCurrency(split[p.id] || 0)}`).join(' · ')}
+                            {people.map((p) => `${p.name} ${money(split[p.id] || 0)}`).join(' · ')}
                           </span>
                         )}
                         {problem && <span class="importer-flag bad">{problem}</span>}
@@ -273,7 +274,7 @@ export function ExpenseImporter({ data, onImport, onClose }) {
 
               <div class="importer-footer">
                 <span>
-                  {selected.length} selected · {formatCurrency(total)}
+                  {selected.length} selected · {money(total)}
                 </span>
                 <div class="form-actions">
                   <button

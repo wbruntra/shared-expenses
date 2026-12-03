@@ -1368,3 +1368,7 @@
     align-items: stretch;
   }
 }
+
+.expense-form-anchor {
+  scroll-margin-top: 16px;
+}

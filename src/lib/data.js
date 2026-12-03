@@ -10,6 +10,7 @@ export function createEmptyData() {
     expenses: [],
     payments: [],
     tagMeta: {},
+    currency: DEFAULT_CURRENCY,
   }
 }
 
@@ -53,8 +54,22 @@ export function roundMoney(value) {
   return Math.round(value * 100) / 100
 }
 
-export function formatCurrency(value) {
-  return `€${Number(value).toFixed(2)}`
+export const CURRENCIES = {
+  USD: { symbol: '$', label: 'USD ($)' },
+  EUR: { symbol: '€', label: 'EUR (€)' },
+}
+
+// Groups created before currencies existed were all in euros.
+export const DEFAULT_CURRENCY = 'EUR'
+
+export function normalizeCurrency(currency) {
+  return currency in CURRENCIES ? currency : DEFAULT_CURRENCY
+}
+
+export function formatCurrency(value, currency = DEFAULT_CURRENCY) {
+  const amount = Number(value)
+  const text = Math.abs(amount).toFixed(2)
+  return `${amount < 0 ? '-' : ''}${CURRENCIES[normalizeCurrency(currency)].symbol}${text}`
 }
 
 export function equalSplit(amount, personIds) {

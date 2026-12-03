@@ -5,6 +5,7 @@ import { useMediaQuery } from '../lib/use-media-query.js'
 import { PaymentForm } from './PaymentForm.jsx'
 
 export function PaymentList({ data, onChange }) {
+  const money = (value) => formatCurrency(value, data.currency)
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const isMobile = useMediaQuery('(max-width: 600px)')
@@ -89,7 +90,7 @@ export function PaymentList({ data, onChange }) {
                 <span class="card-title">
                   {peopleById[payment.from]?.name} → {peopleById[payment.to]?.name}
                 </span>
-                <span class="card-amount">{formatCurrency(payment.amount)}</span>
+                <span class="card-amount">{money(payment.amount)}</span>
               </div>
               <div class="card-meta">
                 <span>{payment.date}</span>
@@ -135,7 +136,7 @@ export function PaymentList({ data, onChange }) {
                   <td>{payment.date}</td>
                   <td>{peopleById[payment.from]?.name}</td>
                   <td>{peopleById[payment.to]?.name}</td>
-                  <td class="numeric">{formatCurrency(payment.amount)}</td>
+                  <td class="numeric">{money(payment.amount)}</td>
                   <td class="actions">
                     <button
                       type="button"

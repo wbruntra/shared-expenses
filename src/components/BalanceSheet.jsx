@@ -2,6 +2,7 @@ import { calculateBalances, calculateSettlement } from '../lib/balances.js'
 import { formatCurrency } from '../lib/data.js'
 
 export function BalanceSheet({ data }) {
+  const money = (value) => formatCurrency(value, data.currency)
   const peopleById = Object.fromEntries(data.people.map((p) => [p.id, p]))
   const balances = calculateBalances(data)
   const settlements = calculateSettlement(data)
@@ -28,7 +29,7 @@ export function BalanceSheet({ data }) {
                     }`}
                   >
                     {positive ? '+' : ''}
-                    {formatCurrency(balance)}
+                    {money(balance)}
                   </span>
                   <span class="balance-label">
                     {positive
@@ -53,7 +54,7 @@ export function BalanceSheet({ data }) {
                     <strong>{peopleById[s.from]?.name}</strong> pays{' '}
                     <strong>{peopleById[s.to]?.name}</strong>
                   </span>
-                  <span class="amount">{formatCurrency(s.amount)}</span>
+                  <span class="amount">{money(s.amount)}</span>
                 </li>
               ))}
             </ul>

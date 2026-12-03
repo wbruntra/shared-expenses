@@ -4,6 +4,7 @@ import { createExpense, equalSplit, formatCurrency, normalizeTags, roundMoney } 
 import { TagInput } from './TagInput.jsx'
 
 export function ExpenseForm({ data, expense, initialData, onSave, onCancel }) {
+  const money = (value) => formatCurrency(value, data.currency)
   const people = data.people
   const isEdit = Boolean(expense)
   const source = expense || initialData
@@ -89,7 +90,7 @@ export function ExpenseForm({ data, expense, initialData, onSave, onCancel }) {
     const splitTotal = Object.values(split).reduce((a, b) => a + b, 0)
     if (Math.abs(splitTotal - numAmount) > 0.01) {
       return setError(
-        `Shares must add up to the total amount (currently ${formatCurrency(splitTotal)} vs ${formatCurrency(numAmount)}).`
+        `Shares must add up to the total amount (currently ${money(splitTotal)} vs ${money(numAmount)}).`
       )
     }
 

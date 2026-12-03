@@ -1,4 +1,4 @@
-import { STORAGE_KEY, createEmptyData, normalizeTagMeta } from './data.js'
+import { STORAGE_KEY, createEmptyData, normalizeCurrency, normalizeTagMeta } from './data.js'
 
 export function getLocalFiles() {
   try {
@@ -24,6 +24,7 @@ export function getLocalFileData(fileId) {
       expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
       payments: Array.isArray(parsed.payments) ? parsed.payments : [],
       tagMeta: normalizeTagMeta(parsed.tagMeta),
+      currency: normalizeCurrency(parsed.currency),
     }
   } catch {
     return { name: 'Untitled', ...createEmptyData() }
@@ -112,6 +113,8 @@ export function importFromFile(file) {
           expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
           payments: Array.isArray(parsed.payments) ? parsed.payments : [],
           tagMeta: normalizeTagMeta(parsed.tagMeta),
+          currency: normalizeCurrency(parsed.currency),
+      currency: normalizeCurrency(parsed.currency),
         }
         resolve(data)
       } catch (err) {

@@ -18,6 +18,7 @@ import {
   createJsonDrop,
   useJsonDropFile,
 } from './lib/json-drop-store.js'
+import { CURRENCIES, normalizeCurrency } from './lib/data.js'
 import './app.css'
 
 const TABS = [
@@ -164,7 +165,7 @@ export function App() {
             type="button"
             class="group-pill-btn"
             onClick={() => setShowGroupModal(true)}
-            title="Manage group members"
+            title="Group settings"
           >
             👥 {data.people?.length || 0} {data.people?.length === 1 ? 'person' : 'people'}
           </button>
@@ -262,7 +263,7 @@ export function App() {
           <div class="dialog-backdrop" onClick={() => setShowGroupModal(false)} />
           <div class="dialog-content">
             <header class="dialog-header">
-              <h2>Group Members</h2>
+              <h2>Group Settings</h2>
               <button
                 type="button"
                 class="icon-button secondary"
@@ -275,6 +276,21 @@ export function App() {
               </button>
             </header>
             <div class="dialog-body">
+              <div class="field">
+                <label for="group-currency">Currency</label>
+                <select
+                  id="group-currency"
+                  value={normalizeCurrency(data.currency)}
+                  onChange={(e) => setData({ ...data, currency: e.currentTarget.value })}
+                >
+                  {Object.entries(CURRENCIES).map(([code, { label }]) => (
+                    <option key={code} value={code}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <h3>Members</h3>
               <PeopleManager data={data} onChange={setData} />
             </div>
           </div>
