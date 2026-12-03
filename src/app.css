@@ -1372,3 +1372,35 @@
 .expense-form-anchor {
   scroll-margin-top: 16px;
 }
+
+/* Share dialog */
+.share-dialog {
+  color: var(--text);
+
+  &::backdrop {
+    background: light-dark(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.6));
+    backdrop-filter: blur(12px);
+  }
+}
+
+.share-summary {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 13px;
+  resize: vertical;
+  margin-bottom: 12px;
+}
+
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.share-status {
+  margin: 8px 0 0;
+  min-height: 1.5em;
+}

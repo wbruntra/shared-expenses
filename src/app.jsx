@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'preact/hooks'
-import { FiDownload, FiUpload, FiArrowLeft, FiAlertCircle } from 'react-icons/fi'
+import { FiDownload, FiUpload, FiArrowLeft, FiAlertCircle, FiShare2 } from 'react-icons/fi'
 import { Link, useLocation } from 'wouter'
 import { exportToFile, importFromFile, migrateOldData } from './lib/store.js'
 import { PeopleManager } from './components/PeopleManager.jsx'
@@ -8,6 +8,8 @@ import { PaymentList } from './components/PaymentList.jsx'
 import { BalanceSheet } from './components/BalanceSheet.jsx'
 import { ConnectScreen } from './components/ConnectScreen.jsx'
 import { FilePicker } from './components/FilePicker.jsx'
+import { ShareDialog } from './components/ShareDialog.jsx'
+import { PrintView } from './components/PrintView.jsx'
 import {
   getConnection,
   setConnection as persistConnection,
@@ -41,10 +43,14 @@ export function App() {
 
   const [location, setLocation] = useLocation()
   const fileInputRef = useRef(null)
+  const [showShare, setShowShare] = useState(false)
+  const lastTab = useRef(DEFAULT_TAB)
 
   const activeTab = TABS.some((tab) => `/${tab.id}` === location)
     ? location.slice(1)
     : DEFAULT_TAB
+  const isPrintView = location === '/print'
+  if (!isPrintView) lastTab.current = activeTab
 
   useEffect(() => {
     migrateOldData()
@@ -59,7 +65,7 @@ export function App() {
   }, [activeFile])
 
   useEffect(() => {
-    if (!TABS.some((tab) => `/${tab.id}` === location)) {
+    if (location !== '/print' && !TABS.some((tab) => `/${tab.id}` === location)) {
       setLocation(`/${DEFAULT_TAB}`, { replace: true })
     }
   }, [location, setLocation])
@@ -147,6 +153,14 @@ export function App() {
 
   const { data, setData, status, error, errorCode, reload } = file
 
+  if (isPrintView && status !== 'loading') {
+    return (
+      <div class="app">
+        <PrintView data={data} onBack={() => setLocation(`/${lastTab.current}`)} />
+      </div>
+    )
+  }
+
   return (
     <div class="app">
       <header class="app-header">
@@ -172,6 +186,16 @@ export function App() {
         </div>
         <div class="header-actions">
           <SaveStatus status={status} />
+          <button
+            type="button"
+            class="icon-button secondary"
+            onClick={() => setShowShare(true)}
+            disabled={status === 'loading'}
+            aria-label="Share"
+            title="Share, print or export"
+          >
+            <FiShare2 />
+          </button>
           <button
             type="button"
             class="icon-button secondary"
@@ -256,6 +280,17 @@ export function App() {
             {activeTab === 'balances' && <BalanceSheet data={data} />}
           </main>
         </>
+      )}
+
+      {showShare && (
+        <ShareDialog
+          data={data}
+          onClose={() => setShowShare(false)}
+          onPrintView={() => {
+            setShowShare(false)
+            setLocation('/print')
+          }}
+        />
       )}
 
       {showGroupModal && (

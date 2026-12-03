@@ -1,0 +1,123 @@
+/* The sheet looks like paper on screen too, so it stays light in dark mode. */
+.print-view {
+  color-scheme: light;
+}
+
+.print-toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.print-sheet {
+  background: white;
+  color: black;
+  padding: 32px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 13px;
+
+  h1,
+  h2 {
+    color: black;
+    break-after: avoid;
+  }
+
+  h1 {
+    margin-bottom: 4px;
+  }
+
+  h2 {
+    font-size: 17px;
+    margin: 28px 0 8px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    text-align: left;
+    vertical-align: top;
+    padding: 6px 8px;
+    border-bottom: 1px solid #ddd;
+  }
+
+  th {
+    border-bottom-color: black;
+  }
+
+  tr,
+  li {
+    break-inside: avoid;
+  }
+
+  .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .date {
+    white-space: nowrap;
+  }
+}
+
+.print-table-wrap {
+  overflow-x: auto;
+}
+
+.print-meta,
+.print-tags {
+  color: #555;
+}
+
+.print-tags {
+  font-size: 11px;
+}
+
+@media (max-width: 600px) {
+  .print-sheet {
+    padding: 16px;
+  }
+}
+
+@page {
+  margin: 14mm;
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+  }
+
+  body {
+    background: white;
+  }
+
+  #app {
+    min-height: 0;
+  }
+
+  .app:has(.print-view) {
+    max-width: none;
+    padding: 0;
+  }
+
+  .print-toolbar {
+    display: none;
+  }
+
+  .print-sheet {
+    padding: 0;
+    border: 0;
+    font-size: 10pt;
+  }
+
+  .print-table-wrap {
+    overflow: visible;
+  }
+}

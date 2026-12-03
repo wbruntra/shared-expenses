@@ -13,6 +13,7 @@ A sleek, lightweight, local-first web application for tracking shared group expe
 - **Easy Member Management**: Manage group members via a modal directly from the header pill.
 - **Adjustable Split Map**: Support for equal splits or customized absolute amounts per member.
 - **Pure Balance Calculations**: Automatic settlement recommendations matching the largest debtors to the largest creditors.
+- **Sharing**: Copy or share a settle-up summary, print or save a statement as PDF, and download a CSV.
 - **JSON Import/Export**: Backup or restore all transaction and group data with one click.
 
 ---

@@ -1,4 +1,5 @@
 import { STORAGE_KEY, createEmptyData, normalizeCurrency, normalizeTagMeta } from './data.js'
+import { downloadFile } from './download.js'
 
 export function getLocalFiles() {
   try {
@@ -88,17 +89,11 @@ export function migrateOldData() {
 }
 
 export function exportToFile(data) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], {
-    type: 'application/json',
-  })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `${data.name || 'shared-expenses'}-${new Date().toISOString().slice(0, 10)}.json`
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  URL.revokeObjectURL(url)
+  downloadFile(
+    JSON.stringify(data, null, 2),
+    `${data.name || 'shared-expenses'}-${new Date().toISOString().slice(0, 10)}.json`,
+    'application/json'
+  )
 }
 
 export function importFromFile(file) {
