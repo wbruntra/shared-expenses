@@ -85,8 +85,10 @@
   }
 }
 
+/* Some browsers or print dialog settings drop the page margin, so the sheet
+   also carries its own padding, repeated on every page by `clone`. */
 @page {
-  margin: 14mm;
+  margin: 6mm;
 }
 
 @media print {
@@ -112,8 +114,11 @@
   }
 
   .print-sheet {
-    padding: 0;
+    padding: 10mm;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
     border: 0;
+    border-radius: 0;
     font-size: 10pt;
   }
 
